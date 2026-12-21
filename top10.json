@@ -1,18 +1,18 @@
 {
-  "updated_at": "2026-12-21 23:40 UTC",
+  "updated_at": "2026-12-21 23:45 UTC",
   "debug": {
-    "netflix_HU": "ERR: HTTP Error 403: Forbidden",
-    "netflix_US": "ERR: HTTP Error 403: Forbidden",
-    "prime_HU": "ERR: HTTP Error 403: Forbidden",
-    "prime_US": "ERR: HTTP Error 403: Forbidden",
-    "disney_HU": "ERR: HTTP Error 403: Forbidden",
-    "disney_US": "ERR: HTTP Error 403: Forbidden",
-    "apple_HU": "ERR: HTTP Error 403: Forbidden",
-    "apple_US": "ERR: HTTP Error 403: Forbidden",
-    "hbo_HU": "ERR: HTTP Error 403: Forbidden",
-    "hbo_US": "ERR: HTTP Error 403: Forbidden",
-    "hulu_HU": "ERR: HTTP Error 403: Forbidden",
-    "hulu_US": "ERR: HTTP Error 403: Forbidden"
+    "netflix_HU": "ERR: HTTP Error 403: ",
+    "netflix_US": "ERR: HTTP Error 403: ",
+    "prime_HU": "ERR: HTTP Error 403: ",
+    "prime_US": "ERR: HTTP Error 403: ",
+    "disney_HU": "ERR: HTTP Error 403: ",
+    "disney_US": "ERR: HTTP Error 403: ",
+    "apple_HU": "ERR: HTTP Error 403: ",
+    "apple_US": "ERR: HTTP Error 403: ",
+    "hbo_HU": "ERR: HTTP Error 403: ",
+    "hbo_US": "ERR: HTTP Error 403: ",
+    "hulu_HU": "ERR: HTTP Error 403: ",
+    "hulu_US": "ERR: HTTP Error 403: "
   },
   "charts": {
     "netflix": {
