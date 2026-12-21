@@ -3,7 +3,7 @@ import time
 import re
 from datetime import datetime, timezone
 from bs4 import BeautifulSoup
-from curl_cffi import requests
+from playwright.sync_api import sync_playwright
 
 PLATFORMS = {
     "netflix": "netflix",
@@ -18,20 +18,6 @@ COUNTRIES = {
     "HU": "hungary",
     "US": "united-states"
 }
-
-def fetch_html(url):
-    resp = requests.get(
-        url,
-        impersonate="chrome",
-        timeout=30,
-        headers={
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.9",
-            "Referer": "https://flixpatrol.com/"
-        }
-    )
-    resp.raise_for_status()
-    return resp.text
 
 def parse_flixpatrol_page(html):
     soup = BeautifulSoup(html, "html.parser")
@@ -101,22 +87,40 @@ def main():
         "charts": {}
     }
 
-    for p_key, fp_slug in PLATFORMS.items():
-        result["charts"][p_key] = {}
-        for c_key, fp_country in COUNTRIES.items():
-            target_country = "united-states" if p_key == "hulu" else fp_country
-            url = f"https://flixpatrol.com/top10/{fp_slug}/{target_country}/"
-            print(f"Fetching {p_key} [{c_key}] -> {url}")
-            try:
-                html = fetch_html(url)
-                parsed = parse_flixpatrol_page(html)
-                result["charts"][p_key][c_key] = parsed
-                result["debug"][f"{p_key}_{c_key}"] = f"OK (html_len={len(html)}, m={len(parsed['movie'])}, tv={len(parsed['tv'])})"
-            except Exception as e:
-                print(f"  ERROR: {e}")
-                result["charts"][p_key][c_key] = {"movie": [], "tv": []}
-                result["debug"][f"{p_key}_{c_key}"] = f"ERR: {str(e)}"
-            time.sleep(2.0)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"]
+        )
+        context = browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            viewport={"width": 1366, "height": 768},
+            locale="en-US"
+        )
+        page = context.new_page()
+
+        for p_key, fp_slug in PLATFORMS.items():
+            result["charts"][p_key] = {}
+            for c_key, fp_country in COUNTRIES.items():
+                target_country = "united-states" if p_key == "hulu" else fp_country
+                url = f"https://flixpatrol.com/top10/{fp_slug}/{target_country}/"
+                print(f"Fetching {p_key} [{c_key}] -> {url}")
+                try:
+                    resp = page.goto(url, wait_until="domcontentloaded", timeout=35000)
+                    page.wait_for_timeout(4000)
+                    html = page.content()
+                    status = resp.status if resp else 0
+                    parsed = parse_flixpatrol_page(html)
+                    result["charts"][p_key][c_key] = parsed
+                    title_tag = page.title()
+                    result["debug"][f"{p_key}_{c_key}"] = f"HTTP {status} | title='{title_tag[:40]}' | m={len(parsed['movie'])}, tv={len(parsed['tv'])}"
+                except Exception as e:
+                    print(f"  ERROR: {e}")
+                    result["charts"][p_key][c_key] = {"movie": [], "tv": []}
+                    result["debug"][f"{p_key}_{c_key}"] = f"ERR: {str(e)[:120]}"
+                time.sleep(2.0)
+
+        browser.close()
 
     with open("top10.json", "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
