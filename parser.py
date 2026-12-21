@@ -1,9 +1,9 @@
 import json
 import time
-import urllib.request
 import re
 from datetime import datetime, timezone
 from bs4 import BeautifulSoup
+from curl_cffi import requests
 
 PLATFORMS = {
     "netflix": "netflix",
@@ -19,24 +19,25 @@ COUNTRIES = {
     "US": "united-states"
 }
 
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Referer": "https://flixpatrol.com/"
-}
-
 def fetch_html(url):
-    req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=25) as resp:
-        return resp.read().decode("utf-8", errors="ignore")
+    resp = requests.get(
+        url,
+        impersonate="chrome",
+        timeout=30,
+        headers={
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Referer": "https://flixpatrol.com/"
+        }
+    )
+    resp.raise_for_status()
+    return resp.text
 
 def parse_flixpatrol_page(html):
     soup = BeautifulSoup(html, "html.parser")
     movies = []
     shows = []
 
-    # 1. Поиск по таблицам с гибким сопоставлением ссылок на тайтлы
     tables = soup.find_all("table")
     for table in tables:
         section_text = ""
@@ -80,7 +81,6 @@ def parse_flixpatrol_page(html):
         elif not shows:
             shows = items
 
-    # 2. Резервный метод: если FlixPatrol отдает карточки вместо <table>
     if not movies and not shows:
         all_links = soup.find_all("a", href=re.compile(r"/title/"))
         seen = []
@@ -116,7 +116,7 @@ def main():
                 print(f"  ERROR: {e}")
                 result["charts"][p_key][c_key] = {"movie": [], "tv": []}
                 result["debug"][f"{p_key}_{c_key}"] = f"ERR: {str(e)}"
-            time.sleep(1.5)
+            time.sleep(2.0)
 
     with open("top10.json", "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
