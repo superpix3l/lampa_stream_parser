@@ -21,7 +21,9 @@ COUNTRIES = {
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept-Language": "en-US,en;q=0.9"
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://flixpatrol.com/"
 }
 
 def fetch_html(url):
@@ -34,26 +36,33 @@ def parse_flixpatrol_page(html):
     movies = []
     shows = []
 
+    # 1. Поиск по таблицам с гибким сопоставлением ссылок на тайтлы
     tables = soup.find_all("table")
     for table in tables:
-        # Ищем заголовок над таблицей или внутри неё, чтобы понять тип (Movies vs TV Shows)
         section_text = ""
-        prev_h = table.find_previous(["h2", "h3", "h4"])
+        prev_h = table.find_previous(["h1", "h2", "h3", "h4", "div"])
         if prev_h:
             section_text = prev_h.get_text(" ", strip=True).lower()
 
         items = []
         for row in table.find_all("tr"):
-            link = row.find("a", href=re.compile(r"^/title/"))
-            if not link:
+            links = row.find_all("a", href=True)
+            title_link = None
+            for a in links:
+                href = a["href"]
+                if "/title/" in href or "/movie/" in href or "/tv-show/" in href:
+                    txt = a.get_text(" ", strip=True)
+                    if txt and not txt.isdigit():
+                        title_link = a
+                        break
+            if not title_link:
                 continue
-            title = link.get_text(" ", strip=True)
-            if not title:
-                continue
-            # Извлекаем год, если он указан в скобках или соседней ячейке
+
+            title = title_link.get_text(" ", strip=True)
             row_text = row.get_text(" ", strip=True)
             year_match = re.search(r"\b(19\d{2}|20\d{2})\b", row_text)
             year = year_match.group(1) if year_match else ""
+
             if not any(x["title"] == title for x in items):
                 items.append({"title": title, "year": year})
             if len(items) >= 10:
@@ -62,31 +71,39 @@ def parse_flixpatrol_page(html):
         if not items:
             continue
 
-        if "movie" in section_text:
-            if not movies:
-                movies = items
-        elif "tv" in section_text or "show" in section_text or "series" in section_text:
-            if not shows:
-                shows = items
-        else:
-            # На страницах FlixPatrol первая таблица всегда Movies, вторая — TV Shows
-            if not movies:
-                movies = items
-            elif not shows:
-                shows = items
+        if "movie" in section_text and not movies:
+            movies = items
+        elif ("tv" in section_text or "show" in section_text or "series" in section_text) and not shows:
+            shows = items
+        elif not movies:
+            movies = items
+        elif not shows:
+            shows = items
+
+    # 2. Резервный метод: если FlixPatrol отдает карточки вместо <table>
+    if not movies and not shows:
+        all_links = soup.find_all("a", href=re.compile(r"/title/"))
+        seen = []
+        for a in all_links:
+            txt = a.get_text(" ", strip=True)
+            if txt and len(txt) > 1 and not txt.isdigit() and txt not in seen:
+                seen.append(txt)
+        if seen:
+            movies = [{"title": t, "year": ""} for t in seen[:10]]
+            shows = [{"title": t, "year": ""} for t in seen[10:20]]
 
     return {"movie": movies[:10], "tv": shows[:10]}
 
 def main():
     result = {
         "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "debug": {},
         "charts": {}
     }
 
     for p_key, fp_slug in PLATFORMS.items():
         result["charts"][p_key] = {}
         for c_key, fp_country in COUNTRIES.items():
-            # Для Hulu в Венгрии берем американский чарт, так как сервис работает только в США
             target_country = "united-states" if p_key == "hulu" else fp_country
             url = f"https://flixpatrol.com/top10/{fp_slug}/{target_country}/"
             print(f"Fetching {p_key} [{c_key}] -> {url}")
@@ -94,10 +111,11 @@ def main():
                 html = fetch_html(url)
                 parsed = parse_flixpatrol_page(html)
                 result["charts"][p_key][c_key] = parsed
-                print(f"  OK: movies={len(parsed['movie'])}, tv={len(parsed['tv'])}")
+                result["debug"][f"{p_key}_{c_key}"] = f"OK (html_len={len(html)}, m={len(parsed['movie'])}, tv={len(parsed['tv'])})"
             except Exception as e:
                 print(f"  ERROR: {e}")
                 result["charts"][p_key][c_key] = {"movie": [], "tv": []}
+                result["debug"][f"{p_key}_{c_key}"] = f"ERR: {str(e)}"
             time.sleep(1.5)
 
     with open("top10.json", "w", encoding="utf-8") as f:
