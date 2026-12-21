@@ -1,9 +1,9 @@
+import asyncio
 import json
-import time
 import re
 from datetime import datetime, timezone
 from bs4 import BeautifulSoup
-from playwright.sync_api import sync_playwright
+import nodriver as uc
 
 PLATFORMS = {
     "netflix": "netflix",
@@ -80,24 +80,22 @@ def parse_flixpatrol_page(html):
 
     return {"movie": movies[:10], "tv": shows[:10]}
 
-def main():
+async def run_parser():
     result = {
         "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "debug": {},
         "charts": {}
     }
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=True,
-            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"]
-        )
-        context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-            viewport={"width": 1366, "height": 768},
-            locale="en-US"
-        )
-        page = context.new_page()
+    browser = await uc.start(
+        headless=False,
+        sandbox=False,
+        browser_args=["--window-size=1366,768", "--disable-dev-shm-usage"]
+    )
+
+    try:
+        page = await browser.get("https://flixpatrol.com/")
+        await asyncio.sleep(8)
 
         for p_key, fp_slug in PLATFORMS.items():
             result["charts"][p_key] = {}
@@ -106,24 +104,27 @@ def main():
                 url = f"https://flixpatrol.com/top10/{fp_slug}/{target_country}/"
                 print(f"Fetching {p_key} [{c_key}] -> {url}")
                 try:
-                    resp = page.goto(url, wait_until="domcontentloaded", timeout=35000)
-                    page.wait_for_timeout(4000)
-                    html = page.content()
-                    status = resp.status if resp else 0
+                    page = await browser.get(url)
+                    for _ in range(10):
+                        await asyncio.sleep(1.5)
+                        title_tag = await page.evaluate("document.title")
+                        if title_tag and "just a moment" not in str(title_tag).lower():
+                            break
+                    html = await page.get_content()
+                    title_tag = await page.evaluate("document.title")
                     parsed = parse_flixpatrol_page(html)
                     result["charts"][p_key][c_key] = parsed
-                    title_tag = page.title()
-                    result["debug"][f"{p_key}_{c_key}"] = f"HTTP {status} | title='{title_tag[:40]}' | m={len(parsed['movie'])}, tv={len(parsed['tv'])}"
+                    result["debug"][f"{p_key}_{c_key}"] = f"title='{str(title_tag)[:40]}' | m={len(parsed['movie'])}, tv={len(parsed['tv'])}"
                 except Exception as e:
                     print(f"  ERROR: {e}")
                     result["charts"][p_key][c_key] = {"movie": [], "tv": []}
                     result["debug"][f"{p_key}_{c_key}"] = f"ERR: {str(e)[:120]}"
-                time.sleep(2.0)
-
-        browser.close()
+                await asyncio.sleep(2.0)
+    finally:
+        browser.stop()
 
     with open("top10.json", "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(run_parser())
