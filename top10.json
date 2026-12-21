@@ -1,0 +1,65 @@
+{
+  "updated_at": "2026-12-21 23:35 UTC",
+  "charts": {
+    "netflix": {
+      "HU": {
+        "movie": [],
+        "tv": []
+      },
+      "US": {
+        "movie": [],
+        "tv": []
+      }
+    },
+    "prime": {
+      "HU": {
+        "movie": [],
+        "tv": []
+      },
+      "US": {
+        "movie": [],
+        "tv": []
+      }
+    },
+    "disney": {
+      "HU": {
+        "movie": [],
+        "tv": []
+      },
+      "US": {
+        "movie": [],
+        "tv": []
+      }
+    },
+    "apple": {
+      "HU": {
+        "movie": [],
+        "tv": []
+      },
+      "US": {
+        "movie": [],
+        "tv": []
+      }
+    },
+    "hbo": {
+      "HU": {
+        "movie": [],
+        "tv": []
+      },
+      "US": {
+        "movie": [],
+        "tv": []
+      }
+    },
+    "hulu": {
+      "HU": {
+        "movie": [],
+        "tv": []
+      },
+      "US": {
+        "movie": [],
+        "tv": []
+      }
+    }
+  }
+}
