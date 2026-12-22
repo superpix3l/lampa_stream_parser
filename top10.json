@@ -1,18 +1,18 @@
 {
-  "updated_at": "2026-12-21 23:50 UTC",
+  "updated_at": "2026-12-21 23:57 UTC",
   "debug": {
-    "netflix_HU": "HTTP 403 | title='Just a moment...' | m=0, tv=0",
-    "netflix_US": "HTTP 403 | title='Just a moment...' | m=0, tv=0",
-    "prime_HU": "HTTP 403 | title='Just a moment...' | m=0, tv=0",
-    "prime_US": "HTTP 403 | title='Just a moment...' | m=0, tv=0",
-    "disney_HU": "HTTP 403 | title='Just a moment...' | m=0, tv=0",
-    "disney_US": "HTTP 403 | title='Just a moment...' | m=0, tv=0",
-    "apple_HU": "HTTP 403 | title='Just a moment...' | m=0, tv=0",
-    "apple_US": "HTTP 403 | title='Just a moment...' | m=0, tv=0",
-    "hbo_HU": "HTTP 403 | title='Just a moment...' | m=0, tv=0",
-    "hbo_US": "HTTP 403 | title='Just a moment...' | m=0, tv=0",
-    "hulu_HU": "HTTP 403 | title='Just a moment...' | m=0, tv=0",
-    "hulu_US": "HTTP 403 | title='Just a moment...' | m=0, tv=0"
+    "netflix_HU": "title='Just a moment...' | m=0, tv=0",
+    "netflix_US": "title='Just a moment...' | m=0, tv=0",
+    "prime_HU": "title='Just a moment...' | m=0, tv=0",
+    "prime_US": "title='Just a moment...' | m=0, tv=0",
+    "disney_HU": "title='Just a moment...' | m=0, tv=0",
+    "disney_US": "title='Just a moment...' | m=0, tv=0",
+    "apple_HU": "title='Just a moment...' | m=0, tv=0",
+    "apple_US": "title='Just a moment...' | m=0, tv=0",
+    "hbo_HU": "title='Just a moment...' | m=0, tv=0",
+    "hbo_US": "title='Just a moment...' | m=0, tv=0",
+    "hulu_HU": "title='Just a moment...' | m=0, tv=0",
+    "hulu_US": "title='Just a moment...' | m=0, tv=0"
   },
   "charts": {
     "netflix": {
